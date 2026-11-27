@@ -402,13 +402,42 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 
     if (p.happy < 30) return '好無聊喔，陪我玩嘛！';
     return pick(LINES[d.id]);
   }
+  /* 說話：音高只微調，調太多聲音會很怪 */
+  var VOICE = { andre: { pitch: .9, rate: 1 }, emma: { pitch: 1.25, rate: 1.1 }, emily: { pitch: 1.1, rate: .9 } };
+  var speakT;
+  function voiceFor(i) {
+    var tw = speechSynthesis.getVoices().filter(function (v) {
+      return v.lang.replace('_', '-') === 'zh-TW' && !/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/.test(v.name);
+    });
+    var best = tw.filter(function (v) { return /premium|enhanced|natural|google|高品質|增強/i.test(v.name + v.voiceURI); });
+    var list = best.length ? best : tw;
+    return list[i % list.length];
+  }
+  function hush() { clearTimeout(speakT); if (window.speechSynthesis) speechSynthesis.cancel(); }
+  /* 先叫一聲，再說話 */
+  function talkAloud(i, text) {
+    var id = PIGS[i].id, ends = SOUNDS[id].notes.map(function (n) { return n[0] + n[1]; });
+    hush(); playOink(id);
+    if (!window.speechSynthesis) return;
+    speakT = setTimeout(function () {
+      var u = new SpeechSynthesisUtterance(text.replace(/[～…]/g, '，').replace('×', '乘以'));
+      u.lang = 'zh-TW'; u.pitch = VOICE[id].pitch; u.rate = VOICE[id].rate;
+      var v = voiceFor(i); if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }, Math.max.apply(null, ends) * 1000 + 100);
+  }
+  /* iPhone、iPad 要先在點擊當下開口一次，之後才能說話 */
+  document.addEventListener('click', function () {
+    if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  }, { once: true, capture: true });
+  if (window.speechSynthesis) speechSynthesis.getVoices();
   function say(i, text, quiet) {
     var d = PIGS[i], t = $('talk');
     t.textContent = text;
     t.style.left = (i * 2 + 1) / 6 * 100 + '%';
     t.classList.add('on');
     clearTimeout(talkT); talkT = setTimeout(function () { t.classList.remove('on'); }, 3000);
-    if (!quiet && voiceOn) playOink(d.id);
+    if (!quiet && voiceOn) talkAloud(i, text);
   }
   function setVoiceBtn() { $('voiceBtn').textContent = voiceOn ? '聲音開' : '聲音關'; }
 
@@ -629,6 +658,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 
   });
   $('voiceBtn').onclick = function () {
     voiceOn = !voiceOn; localStorage.setItem(KEY + '-voice', voiceOn ? 'on' : 'off'); setVoiceBtn();
+    if (!voiceOn) hush();
   };
   setVoiceBtn();
   $('panel').addEventListener('click', function (e) {
