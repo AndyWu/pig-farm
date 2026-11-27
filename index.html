@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三隻小豬農場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout idea: one phone-width column. Scene on top, pig care panel below, sheets for games and shop. */
+  --meadow: #e4f3d2;
+  --panel: #ffffff;
+  --ink: #3a2b25;
+  --ink-soft: #7a6a60;
+  --barn: #d24b3e;
+  --sun: #ffc83d;
+  --pig: #f7aebd;
+  --line: #e7dccd;
+  --good: #4cb36f;
+  --warn: #e8913a;
+  --bad: #d9453b;
+  --font-display: "Fredoka", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  --font-body: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--meadow);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#app { max-width: 520px; margin: 0 auto; padding: 12px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h1 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: .5px; color: var(--barn); text-wrap: balance; }
+.head-right { display: flex; align-items: center; gap: 8px; }
+.coins { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 2px solid var(--line); border-radius: 999px; padding: 6px 12px; font-family: var(--font-display); font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
+.coin { width: 18px; height: 18px; border-radius: 50%; background: var(--sun); border: 3px solid #e0a000; display: inline-block; }
+.btn-shop { background: var(--barn); color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font-weight: 700; min-height: 44px; }
+
+.scene { position: relative; aspect-ratio: 360 / 240; border-radius: 22px; overflow: hidden; border: 3px solid var(--ink); background: #bfe6f5; }
+.scene > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.farm { position: absolute; left: 0; right: 0; bottom: 3%; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 0; padding: 0 4px; }
+.slot { position: relative; background: none; border: 0; padding: 0 0 18px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 44px; }
+.slot .ring { position: absolute; left: 14%; right: 14%; bottom: 14px; height: 14px; border-radius: 50%; background: rgba(58,43,37,.18); }
+.slot.on .ring { background: rgba(255,200,61,.85); box-shadow: 0 0 0 3px var(--ink); }
+.pigwrap { display: block; width: 100%; transform-origin: 50% 100%; position: relative; }
+.pigwrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+.pigwrap.s0 { width: 62%; }
+.pigwrap.s1 { width: 80%; }
+.pigwrap.s2 { width: 98%; }
+.slot .nm { position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); font-family: var(--font-display); font-weight: 700; font-size: 14px; background: var(--panel); border: 2px solid var(--ink); border-radius: 999px; padding: 0 10px; line-height: 20px; white-space: nowrap; }
+.slot.on .nm { background: var(--sun); }
+.need { position: absolute; top: -4px; right: 6%; z-index: 2; background: #fff; border: 2px solid var(--bad); color: var(--bad); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; }
+.need:empty { display: none; }
+.talk { position: absolute; top: 5%; width: 31%; z-index: 3; background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 8px; font-weight: 700; font-size: 14px; line-height: 1.35; text-align: center; pointer-events: none; transform: translateX(-50%) scale(.6); opacity: 0; transition: opacity .2s, transform .2s; }
+.talk.on { opacity: 1; transform: translateX(-50%) scale(1); }
+.talk::after { content: ""; position: absolute; left: 50%; bottom: -11px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+.btn-voice { background: var(--panel); border: 2px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 700; min-height: 44px; }
+.bounce { animation: bounce .6s ease; }
+@keyframes bounce { 0%,100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-14px) scale(1.04, .96); } 60% { transform: translateY(0) scale(.97, 1.03); } }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.dance { animation: dance .8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes dance { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-6px); } }
+
+.panel { background: var(--panel); border: 3px solid var(--ink); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.panel-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pname { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin: 0; }
+.ptrait { color: var(--ink-soft); font-size: 14px; }
+.stage { font-weight: 700; font-size: 14px; background: var(--meadow); border-radius: 999px; padding: 2px 10px; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 44px 1fr 34px; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.track { height: 14px; background: #efe7da; border-radius: 999px; overflow: hidden; }
+.fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+.fill.hunger { background: var(--warn); }
+.fill.clean { background: #4aa8e0; }
+.fill.happy { background: #ee6f8f; }
+.fill.low { background: var(--bad); }
+.bar .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft); font-weight: 600; }
+.growth { font-size: 13px; color: var(--ink-soft); display: grid; gap: 4px; }
+.growth .track { height: 10px; }
+.growth .fill { background: var(--good); }
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.act { min-height: 56px; border: 3px solid var(--ink); border-radius: 16px; background: var(--sun); font-weight: 700; padding: 6px 4px; line-height: 1.2; box-shadow: 0 3px 0 var(--ink); }
+.act small { display: block; font-weight: 600; font-size: 12px; color: var(--ink); opacity: .75; }
+.act:active { transform: translateY(3px); box-shadow: none; }
+.act.wash { background: #9bd4f3; }
+.act.play { background: var(--pig); }
+.foot { text-align: center; }
+.link { background: none; border: 0; color: var(--ink-soft); text-decoration: underline; font-size: 13px; min-height: 44px; }
+
+.modal { position: fixed; inset: 0; background: rgba(58,43,37,.5); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.modal[hidden] { display: none; }
+.sheet { position: relative; background: var(--panel); width: 100%; max-width: 520px; max-height: 92%; overflow-y: auto; border: 3px solid var(--ink); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 18px 16px 28px; }
+.x { position: absolute; top: 10px; right: 10px; border: 2px solid var(--ink); background: #fff; border-radius: 999px; padding: 4px 14px; font-weight: 700; min-height: 40px; }
+.sheet h2 { margin: 0 56px 4px 0; font-family: var(--font-display); font-size: 22px; }
+.sheet p { margin: 4px 0 12px; color: var(--ink-soft); }
+.q { font-family: var(--font-display); font-size: 32px; font-weight: 700; text-align: center; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.choice, .wide { min-height: 60px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; font-weight: 700; font-size: 20px; box-shadow: 0 3px 0 var(--ink); }
+.choice.right { background: #b9ecc9; }
+.choice.wrong { background: #f6b6b0; }
+.wide { width: 100%; font-size: 17px; padding: 10px; background: var(--sun); }
+.stack { display: grid; gap: 10px; }
+.stack .choice { font-size: 17px; padding: 10px; }
+.meter { text-align: center; color: var(--ink-soft); font-weight: 700; }
+.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px auto; max-width: 320px; }
+.pad { height: 84px; border: 3px solid var(--ink); border-radius: 20px; opacity: .55; transition: opacity .1s, transform .1s; }
+.pad.lit { opacity: 1; transform: scale(1.06); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink); }
+.dancer { width: 120px; margin: 0 auto; }
+.dancer svg { width: 100%; height: auto; display: block; }
+.story { background: var(--meadow); border-radius: 16px; padding: 14px; font-size: 18px; line-height: 1.7; margin: 10px 0; }
+.result { text-align: center; display: grid; gap: 10px; }
+.result .big { font-family: var(--font-display); font-size: 34px; font-weight: 700; color: var(--barn); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shop-h { font-family: var(--font-display); font-size: 17px; margin: 16px 0 8px; }
+.items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.item { border: 2px solid var(--line); border-radius: 16px; padding: 8px; display: grid; gap: 6px; justify-items: center; text-align: center; font-weight: 700; }
+.item svg { width: 100%; height: 52px; }
+.item button { width: 100%; min-height: 44px; border: 2px solid var(--ink); border-radius: 12px; background: var(--sun); font-weight: 700; font-size: 14px; }
+.item button:disabled { background: #eee; border-color: var(--line); color: #aaa; cursor: default; }
+.item button.on { background: #b9ecc9; }
+.barn-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; font-weight: 700; }
+.barn-row button { min-height: 44px; border: 2px solid var(--ink); border-radius: 12px; background: var(--sun); font-weight: 700; padding: 0 14px; }
+.barn-row button:disabled { background: #eee; border-color: var(--line); color: #aaa; cursor: default; }
+
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 40; max-width: 92%; text-align: center; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+.confetti { position: fixed; top: -12px; width: 10px; height: 14px; z-index: 30; pointer-events: none; animation: fall 2s linear forwards; }
+@keyframes fall { to { transform: translateY(105vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .eyes, .dance, .bounce, .confetti { animation: none; }
+  .fill, #toast { transition: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>三隻小豬農場</h1>
+    <div class="head-right">
+      <div class="coins" aria-label="金幣"><span class="coin"></span><span id="coins">0</span></div>
+      <button class="btn-voice" id="voiceBtn">聲音開</button>
+      <button class="btn-shop" id="shopBtn">商店</button>
+    </div>
+  </header>
+
+  <section class="scene" id="scene" aria-label="農場">
+    <svg class="bg" id="bg" viewBox="0 0 360 240" aria-hidden="true"></svg>
+    <div class="farm" id="farm"></div>
+    <div class="talk" id="talk" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="panel"></section>
+
+  <div class="foot"><button class="link" id="resetBtn">重新開始</button></div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <button class="x" id="mx">關閉</button>
+    <div id="mbody"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+  var PIGS = [
+    { id: 'andre', name: 'Andre', trait: '很聰明，愛下棋', skin: '#f7aebd', game: '數學棋局' },
+    { id: 'emma',  name: 'Emma',  trait: '愛跳舞',       skin: '#fbc3d0', game: '跳舞接龍' },
+    { id: 'emily', name: 'Emily', trait: '愛聽故事',     skin: '#f4a99f', game: '編故事' }
+  ];
+  var HATS = [
+    { id: 'none',  name: '不戴',   price: 0 },
+    { id: 'bow',   name: '蝴蝶結', price: 8 },
+    { id: 'straw', name: '草帽',   price: 10 },
+    { id: 'chef',  name: '廚師帽', price: 12 },
+    { id: 'party', name: '派對帽', price: 15 },
+    { id: 'crown', name: '皇冠',   price: 25 }
+  ];
+  var STAGES = ['小豬仔', '小豬', '大豬'];
+  var STAGE_AT = [0, 10, 30];
+  var BARN_COST = { 2: 30, 3: 60 };
+  var KEY = 'sanzhi-xiaozhu-nongchang-v1';
+
+  function $(id) { return document.getElementById(id); }
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(0, i); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function fresh() {
+    var pigs = {};
+    PIGS.forEach(function (d) { pigs[d.id] = { hunger: 70, clean: 70, happy: 70, growth: 0, hat: 'none' }; });
+    return { coins: 10, sel: 0, barn: 1, owned: ['none'], pigs: pigs };
+  }
+  var S = fresh();
+
+  function valid(o) {
+    return o && typeof o.coins === 'number' && o.pigs && PIGS.every(function (d) { return o.pigs[d.id] && typeof o.pigs[d.id].growth === 'number'; }) && Array.isArray(o.owned);
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var o = JSON.parse(raw); if (valid(o)) S = o; }
+    } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- pig drawing ---------- */
+  function hatSVG(id) {
+    switch (id) {
+      case 'bow': return '<g transform="translate(142 50)"><path d="M0 0 L-22 -13 L-22 13Z M0 0 L22 -13 L22 13Z" fill="#e8445c" stroke="#3a2b25" stroke-width="3" stroke-linejoin="round"/><circle r="6" fill="#c2304a" stroke="#3a2b25" stroke-width="2"/></g>';
+      case 'straw': return '<g stroke="#3a2b25" stroke-width="3" stroke-linejoin="round"><ellipse cx="100" cy="46" rx="56" ry="10" fill="#e8c35a"/><path d="M68 46 Q70 14 100 14 Q130 14 132 46Z" fill="#f2d478"/><rect x="69" y="35" width="62" height="8" fill="#d9534f" stroke="none"/></g>';
+      case 'chef': return '<g fill="#fff" stroke="#3a2b25" stroke-width="3"><circle cx="78" cy="24" r="17"/><circle cx="100" cy="14" r="19"/><circle cx="122" cy="24" r="17"/><rect x="74" y="28" width="52" height="20" rx="4"/></g>';
+      case 'party': return '<g stroke="#3a2b25" stroke-width="3" stroke-linejoin="round"><path d="M100 0 L72 48 L128 48Z" fill="#6c5ce7"/><path d="M93 17 L107 17 M85 32 L115 32" stroke="#ffd93d" stroke-width="6"/><circle cx="100" cy="3" r="7" fill="#ffd93d"/></g>';
+      case 'crown': return '<g stroke="#3a2b25" stroke-width="3" stroke-linejoin="round"><path d="M68 48 L72 16 L87 32 L100 8 L113 32 L128 16 L132 48Z" fill="#ffc83d"/><circle cx="100" cy="34" r="5" fill="#e8445c"/></g>';
+      default: return '';
+    }
+  }
+  function mood(p) { return (p.hunger + p.clean + p.happy) / 3; }
+  function need(p) {
+    var m = Math.min(p.hunger, p.clean, p.happy);
+    if (m >= 30) return '';
+    if (m === p.hunger) return '餓了';
+    if (m === p.clean) return '髒髒的';
+    return '悶悶的';
+  }
+  function stageOf(p) {
+    var s = 0;
+    for (var i = 0; i < STAGE_AT.length; i++) if (p.growth >= STAGE_AT[i]) s = i;
+    return s;
+  }
+  function pigSVG(p, d) {
+    var m = mood(p);
+    var mouth = m > 60 ? '<path d="M86 132 Q100 146 114 132" fill="none" stroke="#3a2b25" stroke-width="4" stroke-linecap="round"/>'
+              : m > 30 ? '<path d="M90 136 H110" fill="none" stroke="#3a2b25" stroke-width="4" stroke-linecap="round"/>'
+                       : '<path d="M88 140 Q100 128 112 140" fill="none" stroke="#3a2b25" stroke-width="4" stroke-linecap="round"/>';
+    var dark = '#e98fa3';
+    var s = '<svg viewBox="0 0 200 180" role="img" aria-label="' + d.name + '">';
+    s += '<ellipse cx="100" cy="150" rx="54" ry="24" fill="' + d.skin + '" stroke="#3a2b25" stroke-width="4"/>';
+    s += '<ellipse cx="64" cy="172" rx="16" ry="8" fill="' + dark + '" stroke="#3a2b25" stroke-width="3"/>';
+    s += '<ellipse cx="136" cy="172" rx="16" ry="8" fill="' + dark + '" stroke="#3a2b25" stroke-width="3"/>';
+    s += '<path d="M58 62 L44 24 L84 44Z" fill="' + dark + '" stroke="#3a2b25" stroke-width="4" stroke-linejoin="round"/>';
+    s += '<path d="M142 62 L156 24 L116 44Z" fill="' + dark + '" stroke="#3a2b25" stroke-width="4" stroke-linejoin="round"/>';
+    s += '<circle cx="100" cy="94" r="56" fill="' + d.skin + '" stroke="#3a2b25" stroke-width="4"/>';
+    if (d.id === 'emily') s += '<circle cx="64" cy="70" r="9" fill="#e3877c" opacity=".8"/><circle cx="142" cy="108" r="7" fill="#e3877c" opacity=".8"/>';
+    s += '<circle cx="62" cy="112" r="9" fill="#ff8da8" opacity=".55"/><circle cx="138" cy="112" r="9" fill="#ff8da8" opacity=".55"/>';
+    s += '<g class="eyes"><circle cx="76" cy="86" r="7" fill="#3a2b25"/><circle cx="124" cy="86" r="7" fill="#3a2b25"/><circle cx="78" cy="83" r="2.5" fill="#fff"/><circle cx="126" cy="83" r="2.5" fill="#fff"/></g>';
+    if (d.id === 'emma') s += '<path d="M64 78 L56 72 M68 74 L63 66 M136 78 L144 72 M132 74 L137 66" stroke="#3a2b25" stroke-width="3" stroke-linecap="round"/>';
+    if (d.id === 'andre') s += '<path d="M66 72 Q76 66 86 72 M114 72 Q124 66 134 72" fill="none" stroke="#3a2b25" stroke-width="3.5" stroke-linecap="round"/>';
+    s += '<ellipse cx="100" cy="112" rx="25" ry="17" fill="#ffd0da" stroke="#3a2b25" stroke-width="4"/>';
+    s += '<ellipse cx="91" cy="112" rx="3.5" ry="6" fill="#3a2b25"/><ellipse cx="109" cy="112" rx="3.5" ry="6" fill="#3a2b25"/>';
+    s += mouth;
+    if (p.clean < 50) s += '<g fill="#7b5a3c" opacity=".75"><circle cx="70" cy="60" r="7"/><circle cx="132" cy="140" r="6"/><circle cx="58" cy="140" r="5"/></g>';
+    if (p.clean < 25) s += '<g fill="#7b5a3c" opacity=".75"><circle cx="128" cy="60" r="8"/><circle cx="100" cy="66" r="5"/><circle cx="148" cy="96" r="5"/><circle cx="52" cy="100" r="6"/></g>';
+    s += hatSVG(p.hat);
+    s += '</svg>';
+    return s;
+  }
+
+  /* ---------- scene ---------- */
+  function sceneSVG() {
+    var s = '<rect width="360" height="240" fill="#bfe6f5"/>';
+    s += '<ellipse cx="70" cy="40" rx="30" ry="11" fill="#fff" opacity=".9"/><ellipse cx="92" cy="34" rx="22" ry="9" fill="#fff" opacity=".9"/>';
+    s += '<ellipse cx="270" cy="56" rx="28" ry="10" fill="#fff" opacity=".9"/>';
+    if (S.barn >= 3) s += '<circle cx="318" cy="38" r="22" fill="#ffc83d" stroke="#3a2b25" stroke-width="3"/>';
+    s += '<ellipse cx="90" cy="150" rx="150" ry="46" fill="#a8dc86"/><ellipse cx="300" cy="156" rx="140" ry="42" fill="#9ad47a"/>';
+    if (S.barn >= 2) {
+      s += '<g stroke="#3a2b25" stroke-width="3" stroke-linejoin="round"><rect x="236" y="70" width="92" height="78" fill="#d24b3e"/><path d="M228 74 L282 34 L336 74Z" fill="#a8352b"/><rect x="262" y="100" width="40" height="48" fill="#fff6e8"/><path d="M262 100 L302 148 M302 100 L262 148" fill="none"/><circle cx="282" cy="62" r="7" fill="#fff6e8"/></g>';
+    }
+    s += '<rect y="150" width="360" height="90" fill="#8ccf6b"/>';
+    s += '<g fill="#fff" stroke="#3a2b25" stroke-width="3">';
+    for (var x = 8; x < 360; x += 36) s += '<rect x="' + x + '" y="132" width="10" height="34" rx="2"/>';
+    s += '<rect x="0" y="140" width="360" height="7"/><rect x="0" y="154" width="360" height="7"/></g>';
+    if (S.barn >= 3) {
+      var cols = ['#ff7aa2', '#ffd23f', '#fff', '#b28dff'];
+      for (var i = 0; i < 14; i++) s += '<circle cx="' + (14 + i * 26) + '" cy="' + (196 + (i % 3) * 14) + '" r="5" fill="' + cols[i % 4] + '" stroke="#3a2b25" stroke-width="2"/>';
+    }
+    return s;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    $('coins').textContent = S.coins;
+    $('bg').innerHTML = sceneSVG();
+    $('farm').innerHTML = PIGS.map(function (d, i) {
+      var p = S.pigs[d.id];
+      return '<button class="slot ' + (i === S.sel ? 'on' : '') + '" data-i="' + i + '" aria-label="選 ' + d.name + '">' +
+        '<span class="need">' + need(p) + '</span><span class="ring"></span>' +
+        '<span class="pigwrap s' + stageOf(p) + '">' + pigSVG(p, d) + '</span>' +
+        '<span class="nm">' + d.name + '</span></button>';
+    }).join('');
+
+    var d = PIGS[S.sel], p = S.pigs[d.id], st = stageOf(p);
+    function bar(label, key) {
+      var v = Math.round(p[key]);
+      return '<div class="bar"><span>' + label + '</span><div class="track"><div class="fill ' + key + (v < 30 ? ' low' : '') + '" style="width:' + v + '%"></div></div><span class="num">' + v + '</span></div>';
+    }
+    var growth;
+    if (st < 2) {
+      var from = STAGE_AT[st], to = STAGE_AT[st + 1];
+      var pct = Math.round((p.growth - from) / (to - from) * 100);
+      growth = '<div class="growth"><span>長大進度：再長大就是' + STAGES[st + 1] + '</span><div class="track"><div class="fill" style="width:' + pct + '%"></div></div></div>';
+    } else {
+      growth = '<div class="growth"><span>已經是最大的豬了，繼續照顧它吧</span></div>';
+    }
+    $('panel').innerHTML =
+      '<div class="panel-top"><div><h2 class="pname">' + d.name + '</h2><div class="ptrait">' + d.trait + '</div></div><span class="stage">' + STAGES[st] + '</span></div>' +
+      '<div class="bars">' + bar('飽食', 'hunger') + bar('乾淨', 'clean') + bar('開心', 'happy') + '</div>' +
+      growth +
+      '<div class="actions">' +
+        '<button class="act" data-act="feed">喂食<small>2 金幣</small></button>' +
+        '<button class="act wash" data-act="wash">洗澡<small>免費</small></button>' +
+        '<button class="act play" data-act="play">' + d.game + '<small>賺金幣</small></button>' +
+      '</div>';
+    save();
+  }
+
+  var toastT;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+  function confetti() {
+    var cols = ['#ff7aa2', '#ffd23f', '#4cc38a', '#4a90e2', '#b28dff'];
+    for (var i = 0; i < 36; i++) {
+      var c = document.createElement('i'); c.className = 'confetti';
+      c.style.left = rnd(0, 100) + 'vw'; c.style.background = cols[i % 5];
+      c.style.animationDelay = (Math.random() * .6) + 's'; c.style.animationDuration = (1.6 + Math.random()) + 's';
+      document.body.appendChild(c);
+      (function (el) { setTimeout(function () { el.remove(); }, 3000); })(c);
+    }
+  }
+  /* ---------- talking ---------- */
+  var LINES = {
+    andre: ['你知道 12 × 12 是多少嗎？', '下棋好好玩！', '我想到一步好棋了！', '數學難不倒我！'],
+    emma:  ['我們來跳舞吧！', '轉圈圈～轉圈圈～', '音樂開始！', '我的舞步很帥吧？'],
+    emily: ['講個故事給我聽好嗎？', '從前從前……', '我最喜歡聽故事了', '今天會有什麼冒險呢？']
+  };
+  var VOICE = { andre: { pitch: 0.8, rate: 1 }, emma: { pitch: 1.6, rate: 1.1 }, emily: { pitch: 1.3, rate: 0.95 } };
+  var voiceOn = localStorage.getItem(KEY + '-voice') !== 'off';
+  var talkT;
+  function pick(a) { return a[rnd(0, a.length - 1)]; }
+  function chatter(p, d) {
+    if (p.hunger < 30) return '我好餓喔，可以給我吃東西嗎？';
+    if (p.clean < 30) return '我身上好髒，想洗澡！';
+    if (p.happy < 30) return '好無聊喔，陪我玩嘛！';
+    return pick(LINES[d.id]);
+  }
+  function say(i, text, quiet) {
+    var d = PIGS[i], t = $('talk');
+    t.textContent = text;
+    t.style.left = (i * 2 + 1) / 6 * 100 + '%';
+    t.classList.add('on');
+    clearTimeout(talkT); talkT = setTimeout(function () { t.classList.remove('on'); }, 3000);
+    if (quiet || !voiceOn || !window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW'; u.pitch = VOICE[d.id].pitch; u.rate = VOICE[d.id].rate;
+    var v = speechSynthesis.getVoices().filter(function (x) { return x.lang.replace('_', '-') === 'zh-TW'; })[0];
+    if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  function setVoiceBtn() { $('voiceBtn').textContent = voiceOn ? '聲音開' : '聲音關'; }
+
+  function bounce(i) {
+    var el = document.querySelector('.slot[data-i="' + i + '"] .pigwrap');
+    if (el) { el.classList.add('bounce'); setTimeout(function () { el.classList.remove('bounce'); }, 700); }
+  }
+
+  /* ---------- growth ---------- */
+  function addGrowth(idx, n) {
+    var d = PIGS[idx], p = S.pigs[d.id], before = stageOf(p);
+    p.growth += n;
+    var after = stageOf(p);
+    if (after > before) {
+      S.coins += 10;
+      confetti();
+      toast(d.name + ' 長大了，變成' + STAGES[after] + '！獎勵 10 金幣');
+      say(idx, '耶！我長大了，變成' + STAGES[after] + '了！');
+      return true;
+    }
+  }
+
+  /* ---------- care actions ---------- */
+  function feed() {
+    var d = PIGS[S.sel], p = S.pigs[d.id];
+    if (p.hunger > 92) { toast(d.name + ' 吃飽了'); return; }
+    if (S.coins < 2) { toast('金幣不夠，去玩小遊戲賺一些吧'); return; }
+    S.coins -= 2; p.hunger = clamp(p.hunger + 30); p.happy = clamp(p.happy + 3);
+    var grew = addGrowth(S.sel, 2); render(); bounce(S.sel);
+    if (!grew) say(S.sel, pick(['好好吃！謝謝你！', '嗯～真香！', '吃飽飽，好幸福']));
+  }
+  function wash() {
+    var d = PIGS[S.sel], p = S.pigs[d.id];
+    if (p.clean > 92) { toast(d.name + ' 已經很乾淨了'); return; }
+    p.clean = clamp(p.clean + 40); p.happy = clamp(p.happy + 4);
+    var grew = addGrowth(S.sel, 1); render(); bounce(S.sel);
+    if (!grew) say(S.sel, pick(['好舒服，香噴噴！', '泡泡好好玩！', '我變乾淨了！']));
+  }
+
+  /* ---------- modal ---------- */
+  var gameTok = 0;
+  function openModal(html) { $('mbody').innerHTML = html; $('modal').hidden = false; }
+  function closeModal() { gameTok++; $('modal').hidden = true; $('mbody').innerHTML = ''; render(); }
+  function finish(idx, coins, title, extra) {
+    gameTok++;
+    var d = PIGS[idx], p = S.pigs[d.id];
+    S.coins += coins; p.happy = clamp(p.happy + 25); p.hunger = clamp(p.hunger - 6);
+    addGrowth(idx, 2); save(); render();
+    $('mbody').innerHTML =
+      '<div class="result"><h2 style="margin:0">' + title + '</h2>' +
+      (extra || '') +
+      '<div class="big">+' + coins + ' 金幣</div>' +
+      '<p style="margin:0">' + d.name + ' 玩得很開心</p>' +
+      '<div class="row2"><button class="wide" id="again">再玩一次</button><button class="wide" id="back" style="background:#fff">回農場</button></div></div>';
+    $('again').onclick = function () { startGame(idx); };
+    $('back').onclick = closeModal;
+  }
+  function startGame(idx) {
+    gameTok++;
+    if (idx === 0) mathGame(idx); else if (idx === 1) danceGame(idx); else storyGame(idx);
+  }
+
+  /* Andre: math */
+  function mathGame(idx) {
+    var tok = ++gameTok, n = 0, ok = 0, TOTAL = 5;
+    function next() {
+      if (tok !== gameTok) return;
+      if (n >= TOTAL) { finish(idx, ok * 3, '數學棋局結束', '<p style="margin:0">答對 ' + ok + ' 題，一共 ' + TOTAL + ' 題</p>'); return; }
+      var q, ans, t = rnd(1, 6), a, b, c;
+      if (t === 1) { a = rnd(12, 19); b = rnd(6, 13); q = a + ' × ' + b; ans = a * b; }
+      else if (t === 2) { b = rnd(6, 15); c = rnd(8, 25); q = (b * c) + ' ÷ ' + b; ans = c; }
+      else if (t === 3) { a = rnd(120, 480); b = rnd(35, 99); q = a + ' + ' + b + ' + ' + rnd(10, 60); ans = eval(q); }
+      else if (t === 4) { a = rnd(300, 900); b = rnd(110, 280); q = a + ' − ' + b; ans = a - b; }
+      else if (t === 5) { a = rnd(3, 9); b = rnd(4, 12); c = rnd(3, 9); q = a + ' + ' + b + ' × ' + c; ans = a + b * c; }
+      else { a = [10, 20, 25, 50][rnd(0, 3)]; b = rnd(2, 9) * 20; q = b + ' 的 ' + a + '%'; ans = b * a / 100; }
+      var cand = shuffle([ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10].filter(function (v) { return v >= 0; }));
+      var opts = shuffle([ans, cand[0], cand[1]]);
+      openModal('<h2>數學棋局</h2><p>幫 Andre 走對每一步，答對一題得 3 金幣，題目比較難喔</p><div class="meter">第 ' + (n + 1) + ' / ' + TOTAL + ' 題</div><div class="q" style="font-size:32px">' + q + ' = ?</div>' +
+        '<div class="choices">' + opts.map(function (o) { return '<button class="choice" data-v="' + o + '">' + o + '</button>'; }).join('') + '</div>');
+      var locked = false;
+      Array.prototype.forEach.call($('mbody').querySelectorAll('.choice'), function (b) {
+        b.onclick = function () {
+          if (locked) return; locked = true;
+          var good = Number(b.getAttribute('data-v')) === ans;
+          b.classList.add(good ? 'right' : 'wrong');
+          if (good) ok++;
+          n++;
+          setTimeout(next, 650);
+        };
+      });
+    }
+    next();
+  }
+
+  /* Emma: dance sequence */
+  function danceGame(idx) {
+    var tok = ++gameTok;
+    var colors = ['#ef5b5b', '#ffd23f', '#4cc38a', '#4a90e2'];
+    var seq = [rnd(0, 3), rnd(0, 3)], pos = 0, round = 0, busy = true, GOAL = 6;
+    openModal('<h2>跳舞接龍</h2><p>看 Emma 跳舞，記住顏色的順序，再照樣點一遍。每過一關得 2 金幣</p>' +
+      '<div class="dancer dance">' + pigSVG(S.pigs.emma, PIGS[1]) + '</div>' +
+      '<div class="meter" id="st"></div>' +
+      '<div class="pads">' + colors.map(function (c, i) { return '<button class="pad" data-i="' + i + '" style="background:' + c + '" aria-label="顏色 ' + (i + 1) + '"></button>'; }).join('') + '</div>');
+    var pads = $('mbody').querySelectorAll('.pad');
+    function status(t) { var e = $('st'); if (e) e.textContent = t; }
+    function lit(i, ms) { var el = pads[i]; if (!el) return; el.classList.add('lit'); setTimeout(function () { el.classList.remove('lit'); }, ms); }
+    async function show() {
+      busy = true; pos = 0; status('看好順序…');
+      await sleep(700);
+      for (var k = 0; k < seq.length; k++) { if (tok !== gameTok) return; lit(seq[k], 420); await sleep(700); }
+      if (tok !== gameTok) return;
+      busy = false; status('換你了，共 ' + seq.length + ' 步');
+    }
+    Array.prototype.forEach.call(pads, function (el) {
+      el.onclick = function () {
+        if (busy || tok !== gameTok) return;
+        var i = Number(el.getAttribute('data-i'));
+        lit(i, 200);
+        if (i !== seq[pos]) { busy = true; finish(idx, round * 2, '舞步接龍結束', '<p style="margin:0">過了 ' + round + ' 關</p>'); return; }
+        pos++;
+        if (pos === seq.length) {
+          round++; busy = true;
+          if (round >= GOAL) { setTimeout(function () { if (tok === gameTok) finish(idx, round * 2 + 3, '全部過關', '<p style="margin:0">連過 ' + round + ' 關，額外獎勵 3 金幣</p>'); }, 500); return; }
+          status('太棒了！');
+          setTimeout(function () { if (tok !== gameTok) return; seq.push(rnd(0, 3)); show(); }, 800);
+        }
+      };
+    });
+    show();
+  }
+
+  /* Emily: story */
+  function storyGame(idx) {
+    var tok = ++gameTok, name = PIGS[idx].name, picks = [];
+    var steps = [
+      { t: '從前，有一隻什麼樣的小豬？', o: ['愛唱歌', '會飛', '胖嘟嘟'], f: function (c) { return '從前，有一隻' + c + '的小豬，名字叫 ' + name + '。'; } },
+      { t: '有一天，它走到了哪裡？', o: ['大森林', '月亮上', '泥巴池'], f: function (c) { return '有一天，它走到了' + c + '，'; } },
+      { t: '它在那裡發現了什麼？', o: ['會說話的蘿卜', '金色的蛋糕', '迷路的小星星'], f: function (c) { return '發現了一個' + c + '。'; } },
+      { t: '最後發生了什麼？', o: ['大家一起分享', '交了一個新朋友', '開了一場派對'], f: function (c) { return '最後，' + name + ' 和' + c + '，故事就這樣結束了。'; } }
+    ];
+    function step(i) {
+      if (tok !== gameTok) return;
+      if (i >= steps.length) {
+        var text = steps.map(function (s, k) { return s.f(picks[k]); }).join('');
+        finish(idx, 5, '故事寫好了', '<div class="story">' + text + '</div>');
+        return;
+      }
+      var s = steps[i];
+      openModal('<h2>編故事</h2><p>幫 Emily 一句一句編出完整的故事（' + (i + 1) + ' / ' + steps.length + '）</p>' +
+        (i > 0 ? '<div class="story">' + steps.slice(0, i).map(function (x, k) { return x.f(picks[k]); }).join('') + '</div>' : '') +
+        '<h2 style="font-size:19px;margin:8px 0">' + s.t + '</h2>' +
+        '<div class="stack">' + s.o.map(function (o, k) { return '<button class="choice" data-k="' + k + '">' + o + '</button>'; }).join('') + '</div>');
+      Array.prototype.forEach.call($('mbody').querySelectorAll('.choice'), function (b) {
+        b.onclick = function () { picks[i] = s.o[Number(b.getAttribute('data-k'))]; step(i + 1); };
+      });
+    }
+    step(0);
+  }
+
+  function play() { startGame(S.sel); }
+
+  /* ---------- shop ---------- */
+  function shop() {
+    var d = PIGS[S.sel], p = S.pigs[d.id];
+    var html = '<h2>商店</h2><p>你有 ' + S.coins + ' 金幣。帽子會戴在 ' + d.name + ' 身上</p><div class="shop-h">帽子</div><div class="items">';
+    HATS.forEach(function (h) {
+      if (h.id === 'none') return;
+      var owned = S.owned.indexOf(h.id) >= 0, worn = p.hat === h.id, btn;
+      if (!owned) btn = '<button data-buy="' + h.id + '"' + (S.coins < h.price ? ' disabled' : '') + '>買 ' + h.price + ' 金幣</button>';
+      else if (worn) btn = '<button class="on" data-wear="none">已戴著，點一下摘掉</button>';
+      else btn = '<button data-wear="' + h.id + '">給 ' + d.name + ' 戴上</button>';
+      html += '<div class="item"><svg viewBox="40 0 120 52" aria-hidden="true">' + hatSVG(h.id) + '</svg><span>' + h.name + '</span>' + btn + '</div>';
+    });
+    html += '</div><div class="shop-h">豬舍</div>';
+    var next = S.barn + 1;
+    html += '<div class="barn-row"><span>目前：' + (S.barn === 1 ? '小柵欄' : S.barn === 2 ? '紅色穀倉' : '花園穀倉') + '</span>' +
+      (S.barn < 3 ? '<button data-barn="1"' + (S.coins < BARN_COST[next] ? ' disabled' : '') + '>升級 ' + BARN_COST[next] + ' 金幣</button>' : '<span>已是最高級</span>') + '</div>';
+    $('mbody').innerHTML = html;
+  }
+  function openShop() { gameTok++; $('modal').hidden = false; shop(); }
+
+  function resetAsk() {
+    openModal('<h2>重新開始？</h2><p>三隻小豬、金幣和帽子都會回到最開始的樣子。</p><div class="row2"><button class="wide" id="no" style="background:#fff">不要</button><button class="wide" id="yes" style="background:var(--pig)">重新開始</button></div>');
+    $('no').onclick = closeModal;
+    $('yes').onclick = function () { S = fresh(); closeModal(); toast('農場重新開張了'); };
+  }
+
+  /* ---------- time passes ---------- */
+  var tickN = 0;
+  function tick() {
+    tickN++;
+    var care = 0;
+    PIGS.forEach(function (d, i) {
+      var p = S.pigs[d.id];
+      p.hunger = clamp(p.hunger - 2);
+      p.clean = clamp(p.clean - 1.5);
+      p.happy = clamp(p.happy - (p.hunger < 30 || p.clean < 30 ? 2.5 : 1.2));
+      if (mood(p) > 55) addGrowth(i, 1);
+      care += mood(p);
+    });
+    if (tickN % 9 === 0) {
+      var r = rnd(1, 3);
+      if (r === 1) { PIGS.forEach(function (d) { var p = S.pigs[d.id]; p.clean = clamp(p.clean - 18); }); toast('下雨了，小豬們玩泥巴變髒了'); }
+      else if (r === 2) { S.coins += 3; toast('Emma 在草地上撿到 3 金幣'); }
+      else { PIGS.forEach(function (d) { var p = S.pigs[d.id]; p.happy = clamp(p.happy + 8); }); toast('今天天氣真好，小豬們心情變好了'); }
+    }
+    if ($('modal').hidden) {
+      render();
+      if (tickN % 3 === 0) { var j = rnd(0, 2); say(j, chatter(S.pigs[PIGS[j].id], PIGS[j]), true); }
+    } else save();
+  }
+
+  /* ---------- wiring ---------- */
+  $('farm').addEventListener('click', function (e) {
+    var b = e.target.closest('.slot'); if (!b) return;
+    S.sel = Number(b.getAttribute('data-i')); render(); bounce(S.sel);
+    say(S.sel, chatter(S.pigs[PIGS[S.sel].id], PIGS[S.sel]));
+  });
+  $('voiceBtn').onclick = function () {
+    voiceOn = !voiceOn; localStorage.setItem(KEY + '-voice', voiceOn ? 'on' : 'off'); setVoiceBtn();
+    if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+  };
+  setVoiceBtn();
+  $('panel').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.getAttribute('data-act');
+    if (a === 'feed') feed(); else if (a === 'wash') wash(); else play();
+  });
+  $('mbody').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    var d = PIGS[S.sel], p = S.pigs[d.id], id;
+    if (t.hasAttribute('data-buy')) {
+      id = t.getAttribute('data-buy');
+      var h = HATS.filter(function (x) { return x.id === id; })[0];
+      if (S.coins >= h.price && S.owned.indexOf(id) < 0) { S.coins -= h.price; S.owned.push(id); p.hat = id; toast(d.name + ' 戴上了' + h.name); save(); render(); shop(); }
+    } else if (t.hasAttribute('data-wear')) {
+      p.hat = t.getAttribute('data-wear'); save(); render(); shop();
+    } else if (t.hasAttribute('data-barn')) {
+      var c = BARN_COST[S.barn + 1];
+      if (c && S.coins >= c) { S.coins -= c; S.barn++; confetti(); toast('豬舍升級了！'); save(); render(); shop(); }
+    }
+  });
+  $('shopBtn').onclick = openShop;
+  $('mx').onclick = closeModal;
+  $('resetBtn').onclick = resetAsk;
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+
+  var hot = window.claude && window.claude.hot;
+  function boot(data) {
+    if (data && valid(data)) S = data; else load();
+    render();
+    setInterval(tick, 5000);
+  }
+  if (hot && hot.snapshot) hot.snapshot(function () { return S; });
+  if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+})();
+</script>
+</body>
+</html>
